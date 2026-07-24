@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# claudekimi - run Claude Code CLI against the Kimi Code backend (Kimi K3, 1M context)
+# Docs: https://www.kimi.com/code/docs/en/third-party-tools/claude-code.html
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# --- API key: use KIMI_API_KEY env var, else read from kimi_api_key.txt next to this script ---
+if [ -z "${KIMI_API_KEY:-}" ] && [ -f "$SCRIPT_DIR/kimi_api_key.txt" ]; then
+  KIMI_API_KEY="$(tr -d '[:space:]' < "$SCRIPT_DIR/kimi_api_key.txt")"
+fi
+if [ -z "${KIMI_API_KEY:-}" ] || [ "$KIMI_API_KEY" = "PASTE-YOUR-KIMI-API-KEY-HERE" ]; then
+  echo "ERROR: No Kimi API key found." >&2
+  echo "Set KIMI_API_KEY, or paste your key (from the https://www.kimi.com/code console)" >&2
+  echo "into $SCRIPT_DIR/kimi_api_key.txt" >&2
+  exit 1
+fi
+
+# --- Kimi Code Anthropic-compatible endpoint ---
+export ANTHROPIC_BASE_URL="https://api.kimi.com/coding/"
+export ANTHROPIC_API_KEY="$KIMI_API_KEY"
+
+# --- Kimi K3 with 1M context for every model tier ---
+export ANTHROPIC_MODEL="k3[1m]"
+export ANTHROPIC_DEFAULT_FABLE_MODEL="k3[1m]"
+export ANTHROPIC_DEFAULT_OPUS_MODEL="k3[1m]"
+export ANTHROPIC_DEFAULT_SONNET_MODEL="k3[1m]"
+export ANTHROPIC_DEFAULT_HAIKU_MODEL="k3[1m]"
+export ANTHROPIC_SMALL_FAST_MODEL="k3[1m]"
+export CLAUDE_CODE_SUBAGENT_MODEL="k3[1m]"
+
+# --- Context / compaction tuned for the 1M window ---
+export CLAUDE_CODE_MAX_CONTEXT_TOKENS=1048576
+export CLAUDE_CODE_AUTO_COMPACT_WINDOW=1048576
+export CLAUDE_CODE_EFFORT_LEVEL=high
+
+# --- Tool search targets Anthropic's backend; disable for third-party providers ---
+export ENABLE_TOOL_SEARCH=false
+
+exec claude "$@"
